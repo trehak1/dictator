@@ -60,7 +60,41 @@ launcher() {
   sed "s|^Exec=dictator|Exec=\"$bin\"|" "data/$1"
 }
 
+install_mac() {
+  local apps=/Applications
+  [[ -w $apps ]] || apps="$HOME/Applications"
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  say "Downloading Dictator"
+  curl -fsSL "$repo/releases/latest/download/Dictator-macos.zip" -o "$tmp/Dictator.zip"
+  ditto -x -k "$tmp/Dictator.zip" "$tmp"
+
+  if pgrep -x dictator >/dev/null; then
+    osascript -e "tell application id \"$app\" to quit" >/dev/null 2>&1 || pkill -x dictator || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      pgrep -x dictator >/dev/null || break
+      sleep 0.5
+    done
+  fi
+  if [[ -d $apps/Dictator.app ]]; then
+    # The new build has another signature, so permissions granted to the old one no longer apply.
+    tccutil reset Accessibility "$app" >/dev/null 2>&1 || true
+    tccutil reset Microphone "$app" >/dev/null 2>&1 || true
+  fi
+
+  say "Installing into $apps"
+  mkdir -p "$apps"
+  rm -rf "$apps/Dictator.app"
+  mv "$tmp/Dictator.app" "$apps/"
+  open "$apps/Dictator.app"
+  say "Dictator is in the menu bar: press ⌃⌥R, talk, press it again and the text lands where your cursor is"
+}
+
 main() {
+  if [[ $(uname -s) == Darwin ]]; then
+    install_mac
+    return
+  fi
   dependencies
   local here
   here=$(dirname "${BASH_SOURCE[0]:-}")

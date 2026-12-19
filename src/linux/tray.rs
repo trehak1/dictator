@@ -3,7 +3,7 @@ use ksni::blocking::{Handle, TrayMethods};
 use ksni::menu::StandardItem;
 use ksni::{MenuItem, ToolTip};
 
-use crate::app::Command;
+use super::app::Command;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TrayState {

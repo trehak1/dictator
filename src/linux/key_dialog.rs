@@ -1,7 +1,7 @@
 use gtk4::prelude::*;
 use gtk4::{self as gtk, Orientation, gio, glib};
 
-use crate::api_key::{self, Source};
+use crate::api_key;
 use crate::transcribe;
 
 pub fn open(parent: &gtk::ApplicationWindow) -> gtk::Window {
@@ -23,7 +23,7 @@ pub fn open(parent: &gtk::ApplicationWindow) -> gtk::Window {
         .activates_default(true)
         .build();
     let status = label("");
-    show(&status, current(), false);
+    show(&status, &api_key::describe(), false);
     let note = label("Klíč se uloží do ~/.config/dictator/openai-api-key a číst ho můžete jen vy.");
     note.add_css_class("dim-label");
 
@@ -68,7 +68,7 @@ pub fn open(parent: &gtk::ApplicationWindow) -> gtk::Window {
         move |remove| match api_key::remove() {
             Ok(()) => {
                 remove.set_visible(false);
-                show(&status, current(), false);
+                show(&status, &api_key::describe(), false);
             }
             Err(e) => show(&status, &format!("Klíč nejde smazat: {e}"), true),
         }
@@ -117,15 +117,6 @@ pub fn open(parent: &gtk::ApplicationWindow) -> gtk::Window {
     dialog.present();
     entry.grab_focus();
     dialog
-}
-
-fn current() -> &'static str {
-    match api_key::find().map(|(_, source)| source) {
-        Some(Source::Saved) => "Teď se používá uložený klíč.",
-        Some(Source::Environment) => "Teď se používá klíč z proměnné OPENAI_API_KEY.",
-        Some(Source::Bashrc) => "Teď se používá klíč z ~/.bashrc.",
-        None => "Klíč zatím chybí.",
-    }
 }
 
 fn label(text: &str) -> gtk::Label {

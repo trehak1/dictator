@@ -5,14 +5,14 @@ use std::time::{Duration, Instant};
 use gtk4::prelude::*;
 use gtk4::{gio, glib};
 
+use super::paste::Paster;
+use super::recorder::Recorder;
+use super::shortcut;
+use super::tray::{Tray, TrayState};
+use super::window::{Status, Window};
 use crate::api_key;
-use crate::paste::Paster;
-use crate::recorder::Recorder;
-use crate::shortcut;
 use crate::store::{Entry, Store};
 use crate::transcribe;
-use crate::tray::{Tray, TrayState};
-use crate::window::{Status, Window};
 
 #[derive(Clone, Debug)]
 pub enum Command {
