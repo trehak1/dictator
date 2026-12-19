@@ -13,7 +13,7 @@ const MODEL: &str = "gpt-transcribe";
 const BOUNDARY: &str = "dictator-3f9b6c1e8a2d4f70b5e1";
 
 pub fn transcribe(audio: &Path) -> Result<String, String> {
-    let (key, _) = api_key::find().ok_or_else(|| "chybí OpenAI API klíč".to_owned())?;
+    let key = api_key::find().ok_or_else(|| "chybí OpenAI API klíč".to_owned())?;
     let data = fs::read(audio).map_err(|e| format!("{}: {e}", audio.display()))?;
     let mut body = Vec::with_capacity(data.len() + 512);
     body.extend_from_slice(
@@ -51,11 +51,17 @@ pub fn check_key(key: &str) -> Result<(), String> {
 }
 
 fn agent() -> ureq::Agent {
-    ureq::Agent::config_builder()
+    let config = ureq::Agent::config_builder()
         .http_status_as_error(false)
-        .timeout_global(Some(Duration::from_secs(300)))
-        .build()
-        .into()
+        .timeout_global(Some(Duration::from_secs(300)));
+    #[cfg(target_os = "macos")]
+    let config = config.tls_config(
+        ureq::tls::TlsConfig::builder()
+            .provider(ureq::tls::TlsProvider::NativeTls)
+            .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+            .build(),
+    );
+    config.build().into()
 }
 
 fn read(response: Result<Response<Body>, ureq::Error>) -> Result<Value, String> {

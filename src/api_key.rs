@@ -4,16 +4,26 @@ use std::io::{self, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::PathBuf;
 
-use gtk4::glib;
+use crate::paths;
+
+/// Shell startup files that may export OPENAI_API_KEY, for apps that start without the shell's environment.
+#[cfg(target_os = "linux")]
+const SHELL_FILES: &[&str] = &[".bashrc"];
+#[cfg(target_os = "macos")]
+const SHELL_FILES: &[&str] = &[".zshrc", ".zprofile", ".bash_profile"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Source {
+enum Source {
     Saved,
     Environment,
-    Bashrc,
+    Shell(&'static str),
 }
 
-pub fn find() -> Option<(String, Source)> {
+pub fn find() -> Option<String> {
+    lookup().map(|(key, _)| key)
+}
+
+fn lookup() -> Option<(String, Source)> {
     saved()
         .map(|key| (key, Source::Saved))
         .or_else(|| {
@@ -22,7 +32,17 @@ pub fn find() -> Option<(String, Source)> {
                 .filter(|key| !key.is_empty())
                 .map(|key| (key, Source::Environment))
         })
-        .or_else(|| bashrc().map(|key| (key, Source::Bashrc)))
+        .or_else(shell)
+}
+
+/// Which key Dictator uses, for the key dialog.
+pub fn describe() -> String {
+    match lookup().map(|(_, source)| source) {
+        Some(Source::Saved) => "Teď se používá uložený klíč.".to_owned(),
+        Some(Source::Environment) => "Teď se používá klíč z proměnné OPENAI_API_KEY.".to_owned(),
+        Some(Source::Shell(file)) => format!("Teď se používá klíč z ~/{file}."),
+        None => "Klíč zatím chybí.".to_owned(),
+    }
 }
 
 pub fn save(key: &str) -> io::Result<()> {
@@ -58,14 +78,17 @@ fn saved() -> Option<String> {
         .filter(|key| !key.is_empty())
 }
 
-fn path() -> PathBuf {
-    glib::user_config_dir().join("dictator").join("openai-api-key")
+pub fn path() -> PathBuf {
+    paths::config_dir().join("openai-api-key")
 }
 
-fn bashrc() -> Option<String> {
-    fs::read_to_string(glib::home_dir().join(".bashrc"))
-        .ok()
-        .and_then(|bashrc| bashrc.lines().rev().find_map(exported_key))
+fn shell() -> Option<(String, Source)> {
+    SHELL_FILES.iter().find_map(|file| {
+        fs::read_to_string(paths::home().join(file))
+            .ok()
+            .and_then(|script| script.lines().rev().find_map(exported_key))
+            .map(|key| (key, Source::Shell(file)))
+    })
 }
 
 fn exported_key(line: &str) -> Option<String> {

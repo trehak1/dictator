@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::PathBuf;
 
-use gtk4::glib;
+use crate::paths;
 
 #[derive(Clone)]
 pub struct Entry {
@@ -26,15 +26,13 @@ pub struct Store {
 
 impl Store {
     pub fn open() -> io::Result<Store> {
-        let dir = glib::user_data_dir().join("dictator");
+        let dir = paths::data_dir();
         fs::create_dir_all(&dir)?;
         Ok(Store { dir })
     }
 
     pub fn create(&self) -> Entry {
-        let stamp = glib::DateTime::now_local()
-            .and_then(|now| now.format("%Y-%m-%d_%H-%M-%S"))
-            .map_or_else(|_| "recording".to_owned(), String::from);
+        let stamp = now();
         let mut id = stamp.clone();
         let mut n = 1;
         while self.audio(&id).exists() {
@@ -84,4 +82,25 @@ impl Store {
     fn transcript(&self, id: &str) -> PathBuf {
         self.dir.join(format!("{id}.txt"))
     }
+}
+
+fn now() -> String {
+    // SAFETY: localtime_r only writes the tm it is given.
+    let tm = unsafe {
+        let time = libc::time(std::ptr::null_mut());
+        let mut tm: libc::tm = std::mem::zeroed();
+        if libc::localtime_r(&time, &mut tm).is_null() {
+            return "recording".to_owned();
+        }
+        tm
+    };
+    format!(
+        "{}-{:02}-{:02}_{:02}-{:02}-{:02}",
+        tm.tm_year + 1900,
+        tm.tm_mon + 1,
+        tm.tm_mday,
+        tm.tm_hour,
+        tm.tm_min,
+        tm.tm_sec
+    )
 }

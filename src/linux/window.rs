@@ -6,8 +6,8 @@ use async_channel::Sender;
 use gtk4::prelude::*;
 use gtk4::{self as gtk, Orientation, PolicyType, glib, pango};
 
-use crate::app::Command;
-use crate::key_dialog;
+use super::app::Command;
+use super::key_dialog;
 use crate::store::Entry;
 
 pub struct Status {
@@ -34,7 +34,7 @@ pub struct Window {
 
 impl Window {
     pub fn new(app: &gtk::Application, commands: Sender<Command>, entries: &[Entry]) -> Window {
-        gtk::Window::set_default_icon_name(crate::APP_ID);
+        gtk::Window::set_default_icon_name(super::APP_ID);
         let record = gtk::Button::with_label("Nahrávat");
         record.add_css_class("suggested-action");
         let discard = gtk::Button::with_label("Zahodit");
