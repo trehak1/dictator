@@ -1,4 +1,6 @@
+mod api_key;
 mod app;
+mod key_dialog;
 mod paste;
 mod recorder;
 mod store;

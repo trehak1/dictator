@@ -9,6 +9,10 @@
   and pastes the text wherever your cursor is.
 </p>
 
+```sh
+curl -fsSL https://raw.githubusercontent.com/trehak1/dictator/main/install.sh | bash
+```
+
 <p align="center">
   <img src="assets/screenshot.png" width="560" alt="Dictator window: recording in progress above a list of recordings with their transcripts">
 </p>
@@ -24,28 +28,23 @@
 - **Any language**: `gpt-transcribe` detects the language on its own, and diacritics survive the paste.
 - **Small**: one Rust binary on GTK 4 that runs only while you are logged in.
 
-## Requirements
-
-- Ubuntu with GNOME on Wayland and the AppIndicator extension (on by default in Ubuntu); built and tested on
-  Ubuntu 26.04 with GNOME 50
-- PipeWire, for `pw-record`
-- write access to `/dev/uinput`, for the virtual keyboard that presses the paste shortcut
-- an OpenAI API key in `OPENAI_API_KEY`: in the environment, or as an `export OPENAI_API_KEY=…` line in
-  `~/.bashrc`, which Dictator reads because apps started by GNOME never load it
-- Rust 1.91 or newer
-
 ## Install
 
-```sh
-sudo apt install libgtk-4-dev libgtk-4-media-gstreamer
-./install.sh
-```
+The one-liner above installs the build dependencies with `apt` (asking for `sudo` only when something is
+missing), installs Rust with rustup if yours is missing or older than 1.91, builds Dictator from source in
+`~/.cache/dictator` and installs it. Run it again to update.
 
-`install.sh` builds the release binary into `~/.local/bin/dictator`, adds Dictator to the app grid and the
-desktop, starts it with your session, binds <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> and starts the tray app.
+It then adds Dictator to the app grid and the desktop, starts it with your session, binds
+<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> and starts the tray app. From a clone, run `./install.sh`.
 
-If `/dev/uinput` is not writable for you, Dictator only copies the transcript. Grant it to the logged-in user
-and log in again:
+On first start Dictator asks for your [OpenAI API key](https://platform.openai.com/api-keys), checks it and
+stores it in `~/.config/dictator/openai-api-key`, readable only by you. Without a stored key it uses
+`OPENAI_API_KEY` from the environment or from an `export OPENAI_API_KEY=…` line in `~/.bashrc`.
+
+Dictator is built and tested on Ubuntu 26.04 with GNOME 50 on Wayland. It needs the AppIndicator extension
+(on by default in Ubuntu), PipeWire and write access to `/dev/uinput` for the virtual keyboard that presses the
+paste shortcut. Without that access Dictator only copies the transcript; grant it to the logged-in user and log
+in again:
 
 ```sh
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' \
@@ -57,9 +56,10 @@ echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node
 | Action                                       | What it does                                                  |
 | -------------------------------------------- | ------------------------------------------------------------- |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>  | start recording; press again to stop, transcribe and paste    |
-| click the tray icon                          | menu: record, stop and transcribe, discard, open window, quit |
+| click the tray icon                          | menu: record, stop and transcribe, discard, open window, API key, quit |
 | double-click the tray icon                   | start or stop recording                                       |
 | middle-click the tray icon                   | open the window                                               |
+| key button in the window                     | change or remove the API key                                  |
 
 `dictator` opens the window, `dictator tray` starts only the tray icon and `dictator dictate` is what the
 hotkey runs. The user interface is in Czech.
@@ -77,11 +77,12 @@ hotkey runs. The user interface is in Czech.
 
 ```sh
 pkill -x dictator
-rm ~/.local/bin/dictator \
+rm -rf ~/.local/bin/dictator \
   ~/.local/share/applications/dev.dictator.Dictator.desktop \
   ~/.local/share/icons/hicolor/scalable/apps/dev.dictator.Dictator.svg \
   ~/.config/autostart/dev.dictator.Dictator.desktop \
-  "$(xdg-user-dir DESKTOP)/dev.dictator.Dictator.desktop"
+  "$(xdg-user-dir DESKTOP)/dev.dictator.Dictator.desktop" \
+  ~/.config/dictator ~/.cache/dictator
 ```
 
 Then remove the Dictator shortcut in Settings → Keyboard → Custom Shortcuts. Recordings stay in

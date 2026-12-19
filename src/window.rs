@@ -7,6 +7,7 @@ use gtk4::prelude::*;
 use gtk4::{self as gtk, Orientation, PolicyType, glib, pango};
 
 use crate::app::Command;
+use crate::key_dialog;
 use crate::store::Entry;
 
 pub struct Status {
@@ -27,6 +28,7 @@ pub struct Window {
     status: gtk::Label,
     list: gtk::ListBox,
     rows: RefCell<HashMap<String, Row>>,
+    key_dialog: RefCell<glib::WeakRef<gtk::Window>>,
     commands: Sender<Command>,
 }
 
@@ -39,9 +41,11 @@ impl Window {
         discard.add_css_class("destructive-action");
         discard.set_visible(false);
         let status = gtk::Label::new(None);
+        let key = icon_button("dialog-password-symbolic", "OpenAI API klíč");
         let header = gtk::HeaderBar::new();
         header.pack_start(&record);
         header.pack_start(&discard);
+        header.pack_end(&key);
         header.pack_end(&status);
 
         let placeholder = gtk::Label::new(Some("Zatím žádné nahrávky"));
@@ -71,6 +75,7 @@ impl Window {
 
         on_click(&record, &commands, Command::Toggle);
         on_click(&discard, &commands, Command::Discard);
+        on_click(&key, &commands, Command::ApiKey(None));
 
         let window = Window {
             window,
@@ -79,6 +84,7 @@ impl Window {
             status,
             list,
             rows: RefCell::default(),
+            key_dialog: RefCell::default(),
             commands,
         };
         for entry in entries {
@@ -98,6 +104,14 @@ impl Window {
         self.window.present();
     }
 
+    pub fn ask_for_key(&self) {
+        if let Some(dialog) = self.key_dialog.borrow().upgrade() {
+            dialog.present();
+            return;
+        }
+        self.key_dialog.replace(key_dialog::open(&self.window).downgrade());
+    }
+
     pub fn is_visible(&self) -> bool {
         self.window.is_visible()
     }
@@ -107,7 +121,7 @@ impl Window {
         let text = match status.recording {
             Some(elapsed) => {
                 let seconds = elapsed.as_secs();
-                format!("● Nahrávám {}:{:02}", seconds / 60, seconds % 60)
+                format!("● {}:{:02}", seconds / 60, seconds % 60)
             }
             None if status.pending > 0 => "Přepisuji…".to_owned(),
             None => String::new(),

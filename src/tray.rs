@@ -92,6 +92,7 @@ impl ksni::Tray for Tray {
         items.extend([
             MenuItem::Separator,
             item("Otevřít okno", "view-list-symbolic", Command::ShowWindow(None)),
+            item("OpenAI API klíč…", "dialog-password-symbolic", Command::ApiKey(None)),
             item("Ukončit", "application-exit-symbolic", Command::Quit),
         ]);
         items

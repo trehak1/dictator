@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use gtk4::prelude::*;
 use gtk4::{gio, glib};
 
+use crate::api_key;
 use crate::paste::Paster;
 use crate::recorder::Recorder;
 use crate::store::{Entry, Store};
@@ -20,6 +21,7 @@ pub enum Command {
     Discard,
     Dictate,
     ShowWindow(Option<String>),
+    ApiKey(Option<String>),
     Retranscribe(String),
     Delete(String),
     Quit,
@@ -71,6 +73,9 @@ impl Controller {
                 controller.handle(command);
             }
         });
+        if api_key::find().is_none() {
+            controller.ask_for_key(None);
+        }
         controller
     }
 
@@ -84,6 +89,7 @@ impl Controller {
             Command::Stop => self.stop(false),
             Command::Discard => self.discard(),
             Command::ShowWindow(token) => self.window.present(token),
+            Command::ApiKey(token) => self.ask_for_key(token),
             Command::Retranscribe(id) => {
                 let entry = self.store.entry(&id);
                 glib::spawn_future_local(self.clone().transcribe(entry, false));
@@ -142,6 +148,11 @@ impl Controller {
     }
 
     async fn transcribe(self: Rc<Self>, entry: Entry, paste: bool) {
+        if api_key::find().is_none() {
+            self.fail(&entry, "chybí OpenAI API klíč", paste);
+            self.ask_for_key(None);
+            return;
+        }
         self.window.set_transcribing(&entry.id);
         self.pending.set(self.pending.get() + 1);
         self.refresh();
@@ -174,6 +185,11 @@ impl Controller {
         if let Err(e) = self.paster.borrow_mut().as_mut().map_err(|e| e.clone()).and_then(Paster::paste) {
             self.notify(&format!("Text je ve schránce, ale nejde vložit: {e}"));
         }
+    }
+
+    fn ask_for_key(&self, token: Option<String>) {
+        self.window.present(token);
+        self.window.ask_for_key();
     }
 
     fn fail(&self, entry: &Entry, error: &str, paste: bool) {
