@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dictator
+Comment=Nahrávání řeči a přepis na text
+Exec=dictator
+Icon=dev.dictator.Dictator
+Terminal=false
+Categories=Utility;AudioVideo;

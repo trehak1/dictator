@@ -3,6 +3,7 @@ mod app;
 mod key_dialog;
 mod paste;
 mod recorder;
+mod shortcut;
 mod store;
 mod transcribe;
 mod tray;

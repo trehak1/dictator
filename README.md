@@ -30,26 +30,41 @@ curl -fsSL https://raw.githubusercontent.com/trehak1/dictator/main/install.sh | 
 
 ## Install
 
-The one-liner above installs the build dependencies with `apt` (asking for `sudo` only when something is
+### Debian package
+
+```sh
+curl -fsSLo /tmp/dictator.deb https://github.com/trehak1/dictator/releases/latest/download/dictator_amd64.deb
+sudo apt install /tmp/dictator.deb
+```
+
+For Ubuntu 24.04 and newer. The package also lets the logged-in user write to `/dev/uinput`, which the paste
+needs. Start Dictator once from the app grid; from then on it starts with your session.
+
+### From source
+
+The one-liner at the top installs the build dependencies with `apt` (asking for `sudo` only when something is
 missing), installs Rust with rustup if yours is missing or older than 1.91, builds Dictator from source in
-`~/.cache/dictator` and installs it. Run it again to update.
+`~/.cache/dictator`, installs it into `~/.local`, adds it to the desktop and starts it. Run it again to update,
+or run `./install.sh` from a clone.
 
-It then adds Dictator to the app grid and the desktop, starts it with your session, binds
-<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> and starts the tray app. From a clone, run `./install.sh`.
-
-On first start Dictator asks for your [OpenAI API key](https://platform.openai.com/api-keys), checks it and
-stores it in `~/.config/dictator/openai-api-key`, readable only by you. Without a stored key it uses
-`OPENAI_API_KEY` from the environment or from an `export OPENAI_API_KEY=…` line in `~/.bashrc`.
-
-Dictator is built and tested on Ubuntu 26.04 with GNOME 50 on Wayland. It needs the AppIndicator extension
-(on by default in Ubuntu), PipeWire and write access to `/dev/uinput` for the virtual keyboard that presses the
-paste shortcut. Without that access Dictator only copies the transcript; grant it to the logged-in user and log
-in again:
+The paste needs write access to `/dev/uinput`. Without it Dictator only copies the transcript; grant it to the
+logged-in user and log in again:
 
 ```sh
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' \
   | sudo tee /etc/udev/rules.d/60-dictator-uinput.rules
 ```
+
+### First start
+
+Dictator binds <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>; change or remove it in Settings → Keyboard → Custom
+Shortcuts and Dictator leaves it that way. It asks for your
+[OpenAI API key](https://platform.openai.com/api-keys), checks it and stores it in
+`~/.config/dictator/openai-api-key`, readable only by you. Without a stored key it uses `OPENAI_API_KEY` from the
+environment or from an `export OPENAI_API_KEY=…` line in `~/.bashrc`.
+
+Dictator is built and tested on Ubuntu 26.04 with GNOME 50 on Wayland. It needs the AppIndicator extension (on by
+default in Ubuntu) and PipeWire.
 
 ## Usage
 
@@ -75,6 +90,8 @@ hotkey runs. The user interface is in Czech.
 
 ## Uninstall
 
+The Debian package: `sudo apt remove dictator`. A source install:
+
 ```sh
 pkill -x dictator
 rm -rf ~/.local/bin/dictator \
@@ -82,8 +99,12 @@ rm -rf ~/.local/bin/dictator \
   ~/.local/share/icons/hicolor/scalable/apps/dev.dictator.Dictator.svg \
   ~/.config/autostart/dev.dictator.Dictator.desktop \
   "$(xdg-user-dir DESKTOP)/dev.dictator.Dictator.desktop" \
-  ~/.config/dictator ~/.cache/dictator
+  ~/.cache/dictator
 ```
 
-Then remove the Dictator shortcut in Settings → Keyboard → Custom Shortcuts. Recordings stay in
-`~/.local/share/dictator/`.
+Then remove the Dictator shortcut in Settings → Keyboard → Custom Shortcuts. Your key stays in
+`~/.config/dictator/` and the recordings in `~/.local/share/dictator/`.
+
+## License
+
+Public domain, see [The Unlicense](LICENSE).

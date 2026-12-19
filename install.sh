@@ -4,7 +4,6 @@ set -euo pipefail
 repo=https://github.com/trehak1/dictator
 app=dev.dictator.Dictator
 bin="$HOME/.local/bin/dictator"
-binding="<Control><Alt>r"
 packages=(build-essential curl pipewire-bin libgtk-4-dev libgtk-4-media-gstreamer)
 
 say() {
@@ -57,35 +56,8 @@ download() {
   cd "$cache/src"
 }
 
-desktop_entry() {
-  cat <<ENTRY
-[Desktop Entry]
-Type=Application
-Name=Dictator
-Comment=Nahrávání řeči a přepis na text
-Exec=$bin$1
-Icon=$app
-Terminal=false
-Categories=Utility;AudioVideo;
-ENTRY
-}
-
-shortcut() {
-  local keys=org.gnome.settings-daemon.plugins.media-keys
-  local path=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/dictator/
-  local list
-  list=$(gsettings get "$keys" custom-keybindings)
-  if [[ $list != *"'$path'"* ]]; then
-    if [[ $list == "@as []" || $list == "[]" ]]; then
-      list="['$path']"
-    else
-      list="${list%]}, '$path']"
-    fi
-    gsettings set "$keys" custom-keybindings "$list"
-  fi
-  gsettings set "$keys.custom-keybinding:$path" name "Dictator"
-  gsettings set "$keys.custom-keybinding:$path" command "$bin dictate"
-  gsettings set "$keys.custom-keybinding:$path" binding "$binding"
+launcher() {
+  sed "s|^Exec=dictator|Exec=\"$bin\"|" "data/$1"
 }
 
 main() {
@@ -101,20 +73,19 @@ main() {
   say "Building, this takes a minute or two"
   cargo build --release --quiet
 
-  say "Installing into ~/.local and binding Ctrl+Alt+R"
+  say "Installing into ~/.local"
   pkill -x dictator || true
   install -Dm755 "${CARGO_TARGET_DIR:-target}/release/dictator" "$bin"
   install -Dm644 "data/$app.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/$app.svg"
   mkdir -p "$HOME/.local/share/applications" "$HOME/.config/autostart"
-  desktop_entry "" > "$HOME/.local/share/applications/$app.desktop"
-  desktop_entry " tray" > "$HOME/.config/autostart/$app.desktop"
+  launcher "$app.desktop" > "$HOME/.local/share/applications/$app.desktop"
+  launcher autostart.desktop > "$HOME/.config/autostart/$app.desktop"
   local desktop_dir
   desktop_dir=$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")
   if [[ -d $desktop_dir && $desktop_dir != "$HOME" ]]; then
     install -m755 "$HOME/.local/share/applications/$app.desktop" "$desktop_dir/$app.desktop"
     gio set "$desktop_dir/$app.desktop" metadata::trusted true
   fi
-  shortcut
   setsid -f "$bin" tray >/dev/null 2>&1
 
   if [[ ! -w /dev/uinput ]]; then

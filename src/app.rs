@@ -8,6 +8,7 @@ use gtk4::{gio, glib};
 use crate::api_key;
 use crate::paste::Paster;
 use crate::recorder::Recorder;
+use crate::shortcut;
 use crate::store::{Entry, Store};
 use crate::transcribe;
 use crate::tray::{Tray, TrayState};
@@ -48,6 +49,7 @@ pub struct Controller {
 
 impl Controller {
     pub fn new(app: &gtk4::Application) -> Rc<Controller> {
+        shortcut::ensure();
         let (commands, receiver) = async_channel::unbounded();
         let store = Store::open().expect("cannot create the data directory");
         let tray = Tray::spawn(commands.clone())

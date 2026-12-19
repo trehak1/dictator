@@ -3,8 +3,9 @@ name = "dictator"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.91"
-description = "GNOME tray app that records speech, transcribes it with OpenAI and pastes the text"
+description = "GNOME tray app that turns speech into text with OpenAI and pastes it"
 repository = "https://github.com/trehak1/dictator"
+license = "Unlicense"
 
 [dependencies]
 arboard = { version = "3", default-features = false }
@@ -18,3 +19,22 @@ ureq = { version = "3", features = ["json"] }
 
 [profile.release]
 strip = true
+
+[package.metadata.deb]
+maintainer = "trehak1 <trehak1@users.noreply.github.com>"
+section = "sound"
+priority = "optional"
+depends = "$auto, pipewire-bin"
+recommends = "gnome-shell-extension-appindicator, libgtk-4-media-gstreamer"
+extended-description = "Records your voice from the GNOME tray or with Ctrl+Alt+R, transcribes it with OpenAI gpt-transcribe and pastes the text into the focused window. Keeps every recording playable with its transcript."
+maintainer-scripts = "debian/"
+license-file = ["LICENSE", "0"]
+copyright = "none, released into the public domain"
+assets = [
+    ["target/release/dictator", "usr/bin/", "755"],
+    ["data/dev.dictator.Dictator.desktop", "usr/share/applications/", "644"],
+    ["data/autostart.desktop", "etc/xdg/autostart/dev.dictator.Dictator.desktop", "644"],
+    ["data/dev.dictator.Dictator.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["data/60-dictator-uinput.rules", "usr/lib/udev/rules.d/", "644"],
+    ["README.md", "usr/share/doc/dictator/", "644"],
+]
