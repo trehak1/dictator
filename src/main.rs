@@ -2,6 +2,7 @@ mod api_key;
 mod paths;
 mod store;
 mod transcribe;
+mod web;
 
 #[cfg(target_os = "linux")]
 mod linux;

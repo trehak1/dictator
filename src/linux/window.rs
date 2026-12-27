@@ -7,7 +7,7 @@ use gtk4::prelude::*;
 use gtk4::{self as gtk, Orientation, PolicyType, glib, pango};
 
 use super::app::Command;
-use super::key_dialog;
+use super::{key_dialog, web_dialog};
 use crate::store::Entry;
 
 pub struct Status {
@@ -89,10 +89,7 @@ impl Window {
         };
         for entry in entries {
             window.insert(entry, false);
-            match &entry.transcript {
-                Some(text) => window.set_text(&entry.id, text),
-                None => window.show(&entry.id, "Bez přepisu", Some("dim-label"), false),
-            }
+            window.show_transcript(entry);
         }
         window
     }
@@ -110,6 +107,10 @@ impl Window {
             return;
         }
         self.key_dialog.replace(key_dialog::open(&self.window).downgrade());
+    }
+
+    pub fn show_web(&self, running: &Result<(), String>) {
+        web_dialog::open(&self.window, running);
     }
 
     pub fn is_visible(&self) -> bool {
@@ -143,6 +144,25 @@ impl Window {
     pub fn remove(&self, id: &str) {
         if let Some(row) = self.rows.borrow_mut().remove(id) {
             self.list.remove(&row.row);
+        }
+    }
+
+    /// Catches up with a recording that the web interface added, transcribed or deleted.
+    pub fn sync(&self, entry: &Entry) {
+        if !entry.audio.exists() {
+            self.remove(&entry.id);
+            return;
+        }
+        if !self.rows.borrow().contains_key(&entry.id) {
+            self.insert(entry, true);
+        }
+        self.show_transcript(entry);
+    }
+
+    fn show_transcript(&self, entry: &Entry) {
+        match &entry.transcript {
+            Some(text) => self.set_text(&entry.id, text),
+            None => self.show(&entry.id, "Bez přepisu", Some("dim-label"), false),
         }
     }
 

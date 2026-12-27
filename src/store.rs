@@ -1,5 +1,5 @@
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::PathBuf;
 
 use crate::paths;
@@ -31,6 +31,7 @@ impl Store {
         Ok(Store { dir })
     }
 
+    /// A new recording, to be recorded as FLAC.
     pub fn create(&self) -> Entry {
         let stamp = now();
         let mut id = stamp.clone();
@@ -40,6 +41,21 @@ impl Store {
             id = format!("{stamp}-{n}");
         }
         self.entry(&id)
+    }
+
+    /// Adds a finished WAV recording.
+    pub fn import(&self, wav: &[u8]) -> io::Result<Entry> {
+        loop {
+            let id = self.create().id;
+            match fs::File::create_new(self.wav(&id)) {
+                Ok(mut file) => {
+                    file.write_all(wav)?;
+                    return Ok(self.entry(&id));
+                }
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     pub fn entry(&self, id: &str) -> Entry {
@@ -56,7 +72,7 @@ impl Store {
             .flatten()
             .flatten()
             .map(|file| PathBuf::from(file.file_name()))
-            .filter(|name| name.extension().is_some_and(|ext| ext == "flac"))
+            .filter(|name| name.extension().is_some_and(|ext| ext == "flac" || ext == "wav"))
             .filter_map(|name| name.file_stem().map(|stem| stem.to_string_lossy().into_owned()))
             .collect();
         ids.sort_unstable_by(|a, b| b.cmp(a));
@@ -76,7 +92,12 @@ impl Store {
     }
 
     fn audio(&self, id: &str) -> PathBuf {
-        self.dir.join(format!("{id}.flac"))
+        let wav = self.wav(id);
+        if wav.exists() { wav } else { self.dir.join(format!("{id}.flac")) }
+    }
+
+    fn wav(&self, id: &str) -> PathBuf {
+        self.dir.join(format!("{id}.wav"))
     }
 
     fn transcript(&self, id: &str) -> PathBuf {

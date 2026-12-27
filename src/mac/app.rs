@@ -16,10 +16,10 @@ use super::key_dialog::KeyDialog;
 use super::recorder::{self, Permission, Recorder};
 use super::tray::{Tray, TrayState};
 use super::window::{Status, Window};
-use super::{hotkey, login, notification, paste};
+use super::{hotkey, login, notification, paste, web_dialog};
 use crate::api_key;
 use crate::store::{Entry, Store};
-use crate::transcribe;
+use crate::{transcribe, web};
 
 const KEYS_PAGE: &str = "https://platform.openai.com/api-keys";
 const MICROPHONE_DENIED: &str =
@@ -34,6 +34,9 @@ pub enum Command {
     Dictate,
     ShowWindow,
     ApiKey,
+    Web,
+    /// The web interface added, transcribed or deleted the recording.
+    Changed(String),
     Play(String),
     PlaybackFinished,
     Copy(String),
@@ -63,6 +66,7 @@ pub struct Controller {
     _hotkey: Option<Hotkey>,
     active: RefCell<Option<Active>>,
     pending: Cell<usize>,
+    web: Result<(), String>,
 }
 
 thread_local! {
@@ -73,6 +77,9 @@ pub fn start(mtm: MainThreadMarker, actions: &Actions, show_window: bool) {
     login::ensure();
     let store = Store::open().expect("cannot create the data directory");
     let hotkey = hotkey::register().inspect_err(|e| eprintln!("dictator: ⌃⌥R: {e}")).ok();
+    let web = web::start(|id| send(Command::Changed(id)))
+        .map(drop)
+        .inspect_err(|e| eprintln!("dictator: web: {e}"));
     let controller = Rc::new(Controller {
         mtm,
         window: Window::new(mtm, actions, &store.entries()),
@@ -82,6 +89,7 @@ pub fn start(mtm: MainThreadMarker, actions: &Actions, show_window: bool) {
         _hotkey: hotkey,
         active: RefCell::new(None),
         pending: Cell::new(0),
+        web,
     });
     CONTROLLER.with(|cell| cell.set(controller.clone())).ok();
     if api_key::find().is_none() {
@@ -127,6 +135,11 @@ impl Controller {
             Command::Discard => self.discard(),
             Command::ShowWindow => self.window.present(),
             Command::ApiKey => self.ask_for_key(),
+            Command::Web => {
+                self.window.present();
+                web_dialog::open(self.mtm, self.window.ns_window(), &self.web);
+            }
+            Command::Changed(id) => self.window.sync(&self.store.entry(&id)),
             Command::Play(id) => self.window.play(&id),
             Command::PlaybackFinished => self.window.playback_finished(),
             Command::Copy(id) => {

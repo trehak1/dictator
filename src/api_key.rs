@@ -1,7 +1,6 @@
 use std::env;
-use std::fs::{self, DirBuilder, OpenOptions, Permissions};
-use std::io::{self, Write};
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
+use std::fs;
+use std::io;
 use std::path::PathBuf;
 
 use crate::paths;
@@ -46,18 +45,7 @@ pub fn describe() -> String {
 }
 
 pub fn save(key: &str) -> io::Result<()> {
-    let path = path();
-    if let Some(dir) = path.parent() {
-        DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
-    }
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&path)?;
-    file.set_permissions(Permissions::from_mode(0o600))?;
-    file.write_all(key.as_bytes())
+    paths::write_private(&path(), key.as_bytes())
 }
 
 pub fn remove() -> io::Result<()> {

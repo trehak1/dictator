@@ -6,6 +6,7 @@ mod notification;
 mod paste;
 mod recorder;
 mod tray;
+mod web_dialog;
 mod window;
 
 use std::process::ExitCode;
@@ -116,6 +117,11 @@ define_class!(
         #[unsafe(method(apiKey:))]
         fn api_key(&self, _sender: Option<&AnyObject>) {
             app::send(Command::ApiKey);
+        }
+
+        #[unsafe(method(web:))]
+        fn web(&self, _sender: Option<&AnyObject>) {
+            app::send(Command::Web);
         }
 
         #[unsafe(method(quit:))]

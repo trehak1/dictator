@@ -15,12 +15,13 @@ const BOUNDARY: &str = "dictator-3f9b6c1e8a2d4f70b5e1";
 pub fn transcribe(audio: &Path) -> Result<String, String> {
     let key = api_key::find().ok_or_else(|| "chybí OpenAI API klíč".to_owned())?;
     let data = fs::read(audio).map_err(|e| format!("{}: {e}", audio.display()))?;
+    let format = audio.extension().unwrap_or_default().display();
     let mut body = Vec::with_capacity(data.len() + 512);
     body.extend_from_slice(
         format!(
             "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n{MODEL}\r\n\
-             --{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.flac\"\r\n\
-             Content-Type: audio/flac\r\n\r\n"
+             --{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.{format}\"\r\n\
+             Content-Type: audio/{format}\r\n\r\n"
         )
         .as_bytes(),
     );

@@ -60,6 +60,17 @@ launcher() {
   sed "s|^Exec=dictator|Exec=\"$bin\"|" "data/$1"
 }
 
+install_service() {
+  local units="$HOME/.config/systemd/user"
+  mkdir -p "$units"
+  sed "s|^ExecStart=/usr/bin/dictator|ExecStart=\"$bin\"|" data/dictator.service > "$units/dictator.service"
+  systemctl --user daemon-reload
+  systemctl --user enable --quiet dictator
+  systemctl --user restart dictator
+  loginctl enable-linger
+  say "Dictator runs without a desktop at https://$(hostname -I | cut -d' ' -f1):3428, the login is in ~/.config/dictator/web-login.json"
+}
+
 install_mac() {
   local apps=/Applications
   [[ -w $apps ]] || apps="$HOME/Applications"
@@ -110,6 +121,10 @@ main() {
   say "Installing into ~/.local"
   pkill -x dictator || true
   install -Dm755 "${CARGO_TARGET_DIR:-target}/release/dictator" "$bin"
+  if [[ -z ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
+    install_service
+    return
+  fi
   install -Dm644 "data/$app.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/$app.svg"
   mkdir -p "$HOME/.local/share/applications" "$HOME/.config/autostart"
   launcher "$app.desktop" > "$HOME/.local/share/applications/$app.desktop"

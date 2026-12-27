@@ -152,10 +152,7 @@ impl Window {
         };
         for entry in entries {
             window.insert(entry, false);
-            match &entry.transcript {
-                Some(text) => window.set_text(&entry.id, text),
-                None => window.show(&entry.id, "Bez přepisu", Style::Dim, false),
-            }
+            window.show_transcript(entry);
         }
         window
     }
@@ -215,6 +212,25 @@ impl Window {
 
     pub fn text(&self, id: &str) -> Option<String> {
         self.rows.borrow().get(id).map(|row| row.text.stringValue().to_string())
+    }
+
+    /// Catches up with a recording that the web interface added, transcribed or deleted.
+    pub fn sync(&self, entry: &Entry) {
+        if !entry.audio.exists() {
+            self.remove(&entry.id);
+            return;
+        }
+        if !self.rows.borrow().contains_key(&entry.id) {
+            self.insert(entry, true);
+        }
+        self.show_transcript(entry);
+    }
+
+    fn show_transcript(&self, entry: &Entry) {
+        match &entry.transcript {
+            Some(text) => self.set_text(&entry.id, text),
+            None => self.show(&entry.id, "Bez přepisu", Style::Dim, false),
+        }
     }
 
     pub fn set_transcribing(&self, id: &str) {
