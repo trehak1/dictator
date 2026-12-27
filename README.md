@@ -25,6 +25,8 @@ curl -fsSL https://raw.githubusercontent.com/trehak1/dictator/main/install.sh | 
   is recording or transcribing.
 - **History**: every recording stays playable, with its transcript right below it, ready to copy or to
   transcribe again.
+- **Web interface**: dictate from a browser on another computer or a phone, over HTTPS and behind a login. Without a
+  desktop, on a server or a virtual machine, Dictator runs with the web interface alone.
 - **Any language**: `gpt-transcribe` detects the language on its own, and diacritics survive the paste.
 - **Small**: one Rust binary on GTK 4, or on AppKit on a Mac, that runs only while you are logged in.
 
@@ -83,12 +85,23 @@ only by you. Without a stored key it uses `OPENAI_API_KEY` from the environment 
 Dictator is built and tested on Ubuntu 26.04 with GNOME 50 on Wayland. It needs the AppIndicator extension (on by
 default in Ubuntu) and PipeWire.
 
+### Without a desktop
+
+When Dictator finds no display, it skips the tray and serves only the [web interface](#web-interface). The one-liner
+at the top then installs it as a systemd user service that starts at boot. With the Debian package, turn the service
+on yourself:
+
+```sh
+systemctl --user enable --now dictator
+loginctl enable-linger
+```
+
 ## Usage
 
 | Action                                                         | What it does                                                  |
 | -------------------------------------------------------------- | ------------------------------------------------------------- |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>, <kbd>⌃</kbd><kbd>⌥</kbd><kbd>R</kbd> | start recording; press again to stop, transcribe and paste |
-| click the tray icon                                            | menu: record, stop and transcribe, discard, open window, API key, quit |
+| click the tray icon                                            | menu: record, stop and transcribe, discard, open window, API key, web interface, quit |
 | double-click the tray icon (GNOME)                             | start or stop recording                                       |
 | middle-click the tray icon (GNOME)                             | open the window                                               |
 | key button in the window                                       | change or remove the API key                                  |
@@ -96,10 +109,22 @@ default in Ubuntu) and PipeWire.
 On GNOME `dictator` opens the window, `dictator tray` starts only the tray icon and `dictator dictate` is what the
 hotkey runs. On a Mac opening Dictator again shows the window. The user interface is in Czech.
 
+### Web interface
+
+While Dictator runs, it also listens on `https://<your computer>:3428`. **Webové rozhraní…** in the tray menu shows
+the address, the name and the password. The first start makes up a random password; change it in the settings on the
+page. A browser stays logged in for a year, or until the login changes. Without a desktop the login is in
+`~/.config/dictator/web-login.json`.
+
+The page records with the microphone of the computer you open it on, puts the transcript into its clipboard and shows
+the same history as the window. Browsers allow the microphone only over HTTPS, so Dictator makes its own certificate
+and the browser warns about it on the first visit. To use another one, replace `web-cert.pem` and `web-key.pem` in
+`~/.config/dictator/` and restart Dictator. On a Mac these files are in `~/Library/Application Support/Dictator/`.
+
 ## How it works
 
 1. `pw-record` records 16 kHz mono FLAC into `~/.local/share/dictator/`; on a Mac AVFoundation records it into
-   `~/Library/Application Support/Dictator/`.
+   `~/Library/Application Support/Dictator/`. The web page records in the browser and uploads 16 kHz mono WAV.
 2. The recording goes to OpenAI's `/v1/audio/transcriptions` with the `gpt-transcribe` model, and the
    transcript is saved next to it as a `.txt` file.
 3. For hotkey dictation the text goes to both the clipboard and the primary selection, and a virtual uinput
@@ -124,8 +149,9 @@ rm -rf ~/.local/bin/dictator \
   ~/.cache/dictator
 ```
 
-Then remove the Dictator shortcut in Settings → Keyboard → Custom Shortcuts. Your key stays in
-`~/.config/dictator/` and the recordings in `~/.local/share/dictator/`.
+Then remove the Dictator shortcut in Settings → Keyboard → Custom Shortcuts. If Dictator ran as a service, also run
+`systemctl --user disable --now dictator` and delete `~/.config/systemd/user/dictator.service`. Your key and web login
+stay in `~/.config/dictator/` and the recordings in `~/.local/share/dictator/`.
 
 ## License
 

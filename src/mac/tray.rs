@@ -78,6 +78,7 @@ impl Tray {
             ("", None),
             ("Otevřít okno", Some(sel!(showWindow:))),
             ("OpenAI API klíč…", Some(sel!(apiKey:))),
+            ("Webové rozhraní…", Some(sel!(web:))),
             ("Ukončit", Some(sel!(quit:))),
         ]);
         for (title, action) in items {

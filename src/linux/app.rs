@@ -12,7 +12,7 @@ use super::tray::{Tray, TrayState};
 use super::window::{Status, Window};
 use crate::api_key;
 use crate::store::{Entry, Store};
-use crate::transcribe;
+use crate::{transcribe, web};
 
 #[derive(Clone, Debug)]
 pub enum Command {
@@ -23,6 +23,9 @@ pub enum Command {
     Dictate,
     ShowWindow(Option<String>),
     ApiKey(Option<String>),
+    Web,
+    /// The web interface added, transcribed or deleted the recording.
+    Changed(String),
     Retranscribe(String),
     Delete(String),
     Quit,
@@ -45,6 +48,7 @@ pub struct Controller {
     paster: RefCell<Result<Paster, String>>,
     active: RefCell<Option<Active>>,
     pending: Cell<usize>,
+    web: Result<(), String>,
 }
 
 impl Controller {
@@ -56,6 +60,12 @@ impl Controller {
             .inspect_err(|e| eprintln!("dictator: tray: {e}"))
             .ok();
         let paster = Paster::new().inspect_err(|e| eprintln!("dictator: {e}"));
+        let changes = commands.clone();
+        let web = web::start(move |id| {
+            let _ = changes.try_send(Command::Changed(id));
+        })
+        .map(drop)
+        .inspect_err(|e| eprintln!("dictator: web: {e}"));
         let window = Window::new(app, commands, &store.entries());
         let controller = Rc::new(Controller {
             app: app.clone(),
@@ -67,6 +77,7 @@ impl Controller {
             paster: RefCell::new(paster),
             active: RefCell::new(None),
             pending: Cell::new(0),
+            web,
         });
         let weak = Rc::downgrade(&controller);
         glib::spawn_future_local(async move {
@@ -92,6 +103,11 @@ impl Controller {
             Command::Discard => self.discard(),
             Command::ShowWindow(token) => self.window.present(token),
             Command::ApiKey(token) => self.ask_for_key(token),
+            Command::Web => {
+                self.window.present(None);
+                self.window.show_web(&self.web);
+            }
+            Command::Changed(id) => self.window.sync(&self.store.entry(&id)),
             Command::Retranscribe(id) => {
                 let entry = self.store.entry(&id);
                 glib::spawn_future_local(self.clone().transcribe(entry, false));

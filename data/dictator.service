@@ -1,0 +1,9 @@
+[Unit]
+Description=Dictator without a desktop, only with its web interface
+
+[Service]
+ExecStart=/usr/bin/dictator tray
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

@@ -119,7 +119,7 @@ pub fn open(parent: &gtk::ApplicationWindow) -> gtk::Window {
     dialog
 }
 
-fn label(text: &str) -> gtk::Label {
+pub fn label(text: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(text));
     label.set_wrap(true);
     label.set_xalign(0.0);
